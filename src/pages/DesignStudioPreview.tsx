@@ -81,7 +81,8 @@ export default function DesignStudioPreview() {
           name: block.settings?.title || content?.event?.name,
           tagline: block.settings?.subtitle || content?.event?.tagline,
           description: block.settings?.description || content?.event?.description,
-          features: block.settings?.features || undefined
+          features: block.settings?.features || undefined,
+          image: block.settings?.image
         };
         return <AboutBlock key={block.id} {...blockProps} event={aboutData} />;
       case 'event-details':

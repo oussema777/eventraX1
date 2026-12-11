@@ -537,6 +537,8 @@ export default function DesignStudioLanding({ onRegisterRequest }: { onRegisterR
     });
   }, [design.activeBlocks]);
 
+  const showInvestors = event?.branding_settings?.navigation?.showInvestors !== false;
+
   const renderBlock = (block: any) => {
     if (!block?.isVisible) return null;
     const blockType = block.blockId || block.type;
@@ -675,7 +677,7 @@ export default function DesignStudioLanding({ onRegisterRequest }: { onRegisterR
       )}
       <LandingPageNavbar 
         activeSections={{
-          investors: true,
+          investors: showInvestors,
           agenda: sessions.length > 0,
           speakers: speakers.length > 0,
           exhibitors: exhibitors.length > 0,
@@ -686,6 +688,7 @@ export default function DesignStudioLanding({ onRegisterRequest }: { onRegisterR
         }}
         brandColor={design.brandColor}
         logoUrl={design.logoUrl}
+        largeLogo={event?.branding_settings?.navigation?.largeLogo === true}
         isRegistered={isRegistered}
         onNavigate={handleNavigate}
         onRegister={handleRegister}
@@ -695,7 +698,7 @@ export default function DesignStudioLanding({ onRegisterRequest }: { onRegisterR
         return (
           <div id={blockType} key={block.id}>
             {renderBlock(block)}
-            {index === 0 && event && <div className="investor-discovery-placement"><InvestorDiscoveryBanner event={event}/></div>}
+            {index === 0 && event && showInvestors && <div className="investor-discovery-placement"><InvestorDiscoveryBanner event={event}/></div>}
           </div>
         );
       })}

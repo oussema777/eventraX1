@@ -13,7 +13,7 @@ import { useEventRecommendations } from '../hooks/useEventRecommendations';
 import { eventPublicPath } from '../utils/eventLinks';
 import { useEventRouteParams } from '../components/navigation/EventPublicRoute';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 import { Loader2, User, MapPin, Check, Heart, Sparkles, Users, CreditCard, Building, Share2, Ticket, Calendar } from 'lucide-react';
 import { supabase } from '../lib/supabase';
 import NavbarLoggedIn from '../components/navigation/NavbarLoggedIn';
@@ -40,7 +40,6 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { user, isLoading: isLoadingAuth, signOut } = useAuth();
-  const investors = useEventInvestors(type === 'attendees' ? eventId : undefined,user?.id);
   const { getOrCreateThread, loading: isMessageLoading } = useMessageThread();
   const { t, locale } = useI18n();
   const recommendations = useEventRecommendations(eventId, user?.id, type === 'attendees');
@@ -51,6 +50,8 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
   const [isLoadingData, setIsLoadingData] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const [event, setEvent] = useState<any>(null);
+  const showInvestors = event?.branding_settings?.navigation?.showInvestors !== false;
+  const investors = useEventInvestors(type === 'attendees' && showInvestors ? eventId : undefined, user?.id);
   const [data, setData] = useState<any>(null);
   const [counts, setCounts] = useState({ agenda: 0, speakers: 0, exhibitors: 0, attendees: 0, sponsors: 0, packages: 0, tickets: 0 });
   const [isRegistered, setIsRegistered] = useState(false);
@@ -470,6 +471,10 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
     );
   }
 
+  if (type === 'investors' && event && !showInvestors) {
+    return <Navigate replace to={eventPublicPath(event)} />;
+  }
+
   const brandColor = event?.branding_settings?.design_studio?.brandColor || '#635BFF';
   const logoUrl = event?.branding_settings?.design_studio?.logoUrl;
   const workshopLimit = getWorkshopLimit(event?.workshop_selection_limit);
@@ -535,7 +540,7 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
       <LandingPageNavbar
         currentSection={type}
         activeSections={{
-          investors: true,
+          investors: showInvestors,
           agenda: counts.agenda > 0,
           speakers: counts.speakers > 0,
           exhibitors: counts.exhibitors > 0,
@@ -546,6 +551,7 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
         }}
         brandColor={brandColor}
         logoUrl={logoUrl}
+        largeLogo={event?.branding_settings?.navigation?.largeLogo === true}
         isRegistered={isRegistered}
         onNavigate={handleNavigate}
         onRegister={handleRegister}
@@ -559,7 +565,7 @@ export default function EventSectionPage({ type }: { type: SectionType }) {
 
       <div style={{ padding: type === 'exhibitors' ? 'clamp(20px, 4vw, 60px) clamp(16px, 3vw, 24px) 60px' : type === 'attendees' ? '40px 24px 60px' : type === 'investors' ? '24px 24px 60px' : '60px 24px', maxWidth: '1200px', margin: '0 auto' }}>
         {type === 'investors' && eventId && <EventInvestorShowcase eventId={eventId} onRequestMeeting={handleBookMeeting}/>}
-        {type === 'attendees' && event && <InvestorDiscoveryBanner event={event}/>}
+        {type === 'attendees' && event && showInvestors && <InvestorDiscoveryBanner event={event}/>}
         {type === 'attendees' && <h2 style={{ fontSize: '28px', fontWeight: 700, marginBottom: '24px' }}>{t('attendeeExperience.title')}</h2>}
         {type !== 'sponsors' && type !== 'exhibitors' && type !== 'attendees' && type !== 'investors' && (
           <h1 style={{ fontSize: '32px', fontWeight: 700, color: '#FFFFFF', marginBottom: '40px', textTransform: 'capitalize' }}>

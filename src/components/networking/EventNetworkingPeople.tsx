@@ -24,12 +24,13 @@ interface Participant {
 interface Props {
   eventId: string;
   userId: string;
+  showInvestors: boolean;
   onRequestMeeting: (participant: { id: string; name: string; avatar?: string | null }) => void;
 }
 
-export default function EventNetworkingPeople({ eventId, userId, onRequestMeeting }: Props) {
+export default function EventNetworkingPeople({ eventId, userId, showInvestors, onRequestMeeting }: Props) {
   const { t } = useI18n();
-  const investors = useEventInvestors(eventId,userId);
+  const investors = useEventInvestors(showInvestors ? eventId : undefined, userId);
   const investorIds = useMemo(() => new Set(investors.data?.map(row=>row.profile_id) || []),[investors.data]);
   const { label: localizedLabel } = useLocalizedLabels();
   const navigate = useNavigate();
@@ -71,7 +72,7 @@ export default function EventNetworkingPeople({ eventId, userId, onRequestMeetin
   const businesses = useParticipantBusinesses(visiblePeople.map(p=>p.id));
   return (
     <section className="networking-people" aria-label={t('networking.people.title')}>
-      <InvestorDiscoveryBanner event={{id:eventId}}/>
+      {showInvestors && <InvestorDiscoveryBanner event={{ id: eventId }} />}
       <div className="networking-people-header">
         <div>
           <h2>{t('networking.people.title')}</h2>

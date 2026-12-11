@@ -18,12 +18,13 @@ interface LandingPageNavbarProps {
   };
   brandColor?: string;
   logoUrl?: string;
+  largeLogo?: boolean;
   isRegistered?: boolean;
   onNavigate: (section: string) => void;
   onRegister: () => void;
 }
 
-export default function LandingPageNavbar({ currentSection, activeSections, brandColor = '#635BFF', logoUrl, isRegistered = false, onNavigate, onRegister }: LandingPageNavbarProps) {
+export default function LandingPageNavbar({ currentSection, activeSections, brandColor = '#635BFF', logoUrl, largeLogo = false, isRegistered = false, onNavigate, onRegister }: LandingPageNavbarProps) {
   const [isSticky, setIsSticky] = useState(false);
   const { t, locale, setLocale } = useI18n();
 
@@ -55,11 +56,11 @@ export default function LandingPageNavbar({ currentSection, activeSections, bran
         {/* Logo / Home */}
         <div 
           onClick={() => onNavigate('landing')}
-          className="logo-container"
+          className={largeLogo ? 'logo-container logo-container--large' : 'logo-container'}
           style={{ padding: '0 24px', flexShrink: 0, cursor: 'pointer', display: 'flex', alignItems: 'center' }}
         >
           {logoUrl ? (
-            <img src={logoUrl} alt="Logo" style={{ height: isSticky ? '28px' : '32px', maxWidth: '120px', objectFit: 'contain', transition: 'height 0.3s ease' }} />
+            <img src={logoUrl} alt="Logo" style={{ height: largeLogo ? (isSticky ? '44px' : '56px') : (isSticky ? '28px' : '32px'), maxWidth: largeLogo ? '160px' : '120px', objectFit: 'contain', transition: 'height 0.3s ease' }} />
           ) : (
             <div style={{ fontWeight: 800, fontSize: isSticky ? '16px' : '18px', color: '#111827', letterSpacing: '-0.02em', transition: 'font-size 0.3s ease' }}>Eventra</div>
           )}
@@ -232,6 +233,10 @@ export default function LandingPageNavbar({ currentSection, activeSections, bran
           .logo-container img {
             height: 24px !important;
             max-width: 90px !important;
+          }
+          .logo-container--large img {
+            height: 40px !important;
+            max-width: 100px !important;
           }
           .logo-container div {
             font-size: 15px !important;

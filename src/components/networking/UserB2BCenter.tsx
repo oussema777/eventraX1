@@ -1,4 +1,5 @@
 import { useParticipantBusinesses } from '../../hooks/useParticipantBusinesses';
+import { useQuery } from '@tanstack/react-query';
 import { useEventInvestors } from '../../hooks/useEventInvestors';
 import EventInvestorShowcase from './EventInvestorShowcase';
 import { investorShowcaseCopy } from './investorShowcaseCopy';
@@ -151,7 +152,19 @@ export default function UserB2BCenter({ eventId, guest = false, embedded = false
   // Single-event scope flag. Backward-compatible: with no eventId the
   // component runs the original global (cross-event) aggregation.
   const scopedEventId = eventId || null;
-  const [activeTab, updateActiveTab] = useState<TabType>(eventId ? 'people' : 'schedule');
+  const navigation = useQuery({
+    queryKey: ['event-navigation', scopedEventId],
+    enabled: !!scopedEventId,
+    queryFn: async () => {
+      const { data, error } = await supabase.from('events')
+        .select('navigation:branding_settings->navigation').eq('id', scopedEventId!).single();
+      if (error) throw error;
+      return data.navigation?.showInvestors !== false;
+    }
+  });
+  const showInvestors = navigation.data === true;
+  const [requestedTab, updateActiveTab] = useState<TabType>(eventId ? 'people' : 'schedule');
+  const activeTab = requestedTab === 'investors' && !showInvestors ? 'people' : requestedTab;
   const setActiveTab = (tab: TabType) => {
     updateActiveTab(tab);
     if (tab === 'schedule') void loadNetworkingData(true);
@@ -1383,7 +1396,7 @@ export default function UserB2BCenter({ eventId, guest = false, embedded = false
   }, [user?.id, scopedEventId, t]);
 
   const participantBusinesses = useParticipantBusinesses(matches.map(m=>m.profileId));
-  const eventInvestors = useEventInvestors(scopedEventId || undefined, user?.id);
+  const eventInvestors = useEventInvestors(showInvestors ? scopedEventId || undefined : undefined, user?.id);
 
   const filteredMeetings = useMemo(() => {
     const now = new Date(counterNow);
@@ -1583,7 +1596,8 @@ export default function UserB2BCenter({ eventId, guest = false, embedded = false
         {user && <NetworkingProfileCard profileId={user.id} />}
         <div className="networking-hub__tabs networking-tabs" aria-label={t('networking.title')}>
           {([
-            ...(scopedEventId ? [{ id: 'investors', label: investorShowcaseCopy[locale].nav, icon: Landmark, count: 0 }, { id: 'people', label: t('networking.people.tab'), icon: Users, count: 0 }] : []),
+            ...(scopedEventId && showInvestors ? [{ id: 'investors', label: investorShowcaseCopy[locale].nav, icon: Landmark, count: 0 }] : []),
+            ...(scopedEventId ? [{ id: 'people', label: t('networking.people.tab'), icon: Users, count: 0 }] : []),
             { id: 'schedule', label: t('networking.tabs.schedule'), icon: Calendar, count: pendingMeetingsCount },
             { id: 'matches', label: t('networking.tabs.matches'), icon: Sparkles, count: newMatchesCount },
             { id: 'availability', label: t('networkingScheduling.myAvailability'), icon: Clock, count: 0 },
@@ -1596,7 +1610,7 @@ export default function UserB2BCenter({ eventId, guest = false, embedded = false
         {/* Tab Content */}
         {activeTab === 'investors' && scopedEventId && user && <EventInvestorShowcase eventId={scopedEventId} onRequestMeeting={person => handleScheduleMeeting(person.id, scopedEventId, null, person.name, person.avatar)} />}
         {activeTab === 'people' && scopedEventId && user && (
-          <EventNetworkingPeople eventId={scopedEventId} userId={user.id}
+          <EventNetworkingPeople eventId={scopedEventId} userId={user.id} showInvestors={showInvestors}
             onRequestMeeting={person => handleScheduleMeeting(person.id, scopedEventId, null, person.name, person.avatar)} />
         )}
         {user && activeTab === 'availability' && <MeetingAvailability eventId={eventId} profileId={user.id} initiallyOpen eventOptions={networkingEvents} onEventChange={onNetworkingEventChange} />}
